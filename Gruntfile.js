@@ -187,24 +187,6 @@ module.exports = function(grunt) {
     },
 
     /**
-     * Compresses Image files
-     * Compresses all images
-     */
-    imagemin: {
-      build: {
-        options: {
-          progressive: true
-        },
-        files: [{
-          expand: true,
-          cwd: '<%= dir.build %><%= dir.images %>',
-          src: '**/*.{jpg,jpeg,png}',
-          dest: '<%= dir.build %><%= dir.images %>'
-        }]
-      }
-    },
-
-    /**
      * Compresses SVG files
      * Compresses all svg
      */
@@ -226,6 +208,7 @@ module.exports = function(grunt) {
     sass: {
       build: {
         options: {
+          implementation: require('sass'),
           style: 'compressed'
         },
         files: [{
@@ -242,17 +225,6 @@ module.exports = function(grunt) {
      * Autoprefix all CSS files
      */
     autoprefixer: {
-      options: {
-        browsers: [
-          'last 2 version',
-          'safari 6',
-          'ie 9',
-          'opera 12.1',
-          'ios 6',
-          'android 4',
-           '> 1%'
-        ]
-      },
       build: {
         src: '<%= dir.build %><%= dir.css %>/*.css'
       }
@@ -322,6 +294,14 @@ module.exports = function(grunt) {
           }
         ]
       },
+      prism: {
+        files: [{
+          expand: true,
+          cwd: 'node_modules/prismjs',
+          src: ['prism.js', 'themes/prism.css'],
+          dest: '<%= dir.bower %>/prism/'
+        }]
+      },
       release: {
         files: [{
           expand: true,
@@ -336,13 +316,16 @@ module.exports = function(grunt) {
     /**
      * Bump version on package.json and bower.json
      */
-    push: {
+    bump: {
       options: {
         files: ['package.json', 'bower.json'],
         updateConfigs: ['pkg'],
-        add: true,
-        addFiles: ['.'],
+        commit: true,
+        commitMessage: 'Release v%VERSION%',
         commitFiles: ['-a'],
+        createTag: true,
+        tagName: 'v%VERSION%',
+        push: true,
         pushTo: 'origin'
       }
     },
@@ -365,7 +348,39 @@ module.exports = function(grunt) {
   /**
    * Dynamically load npm tasks
    */
-  require('matchdep').filterDev('grunt-*').forEach(grunt.loadNpmTasks);
+  Object.keys(grunt.file.readJSON('package.json').devDependencies)
+    .filter(function(name) { return /^grunt-/.test(name); })
+    .forEach(grunt.loadNpmTasks);
+
+  /**
+   * Autoprefixer task
+   * Runs autoprefixer through PostCSS on each CSS file
+   */
+  grunt.registerMultiTask('autoprefixer', 'Add vendor prefixes to CSS files', function() {
+    var done = this.async();
+    var processor = require('postcss')([require('autoprefixer')({
+      overrideBrowserslist: [
+        'last 2 version',
+        'safari 6',
+        'ie 9',
+        'opera 12.1',
+        'ios 6',
+        'android 4',
+        '> 1%'
+      ]
+    })]);
+
+    Promise.all(this.filesSrc.map(function(file) {
+      return processor.process(grunt.file.read(file), { from: file, to: file }).then(function(result) {
+        grunt.file.write(file, result.css);
+      });
+    })).then(function() {
+      done();
+    }, function(err) {
+      grunt.log.error(err.message);
+      done(false);
+    });
+  });
 
   /**
    * TASKS
@@ -389,6 +404,7 @@ module.exports = function(grunt) {
    */
   grunt.registerTask('build', 'Compile and compress everything', [
     'clean:build',
+    'copy:prism',
     'sass:build',
     'useminPrepare',
     'concat',
@@ -397,7 +413,6 @@ module.exports = function(grunt) {
     'rev',
     'copy:build',
     'usemin',
-    'imagemin:build',
     'svgmin:build',
     'autoprefixer:build',
     'csso:build'
@@ -424,12 +439,12 @@ module.exports = function(grunt) {
     'release',
     'Build, move builded files to root, bump and update changelog',
     function(versionType) {
-      grunt.task.run('push:' + (versionType || '') + ':bump-only');
+      grunt.task.run('bump-only' + (versionType ? ':' + versionType : ''));
       grunt.task.run([
         'dryrun',
         'changelog'
       ]);
-      grunt.task.run('push-commit');
+      grunt.task.run('bump-commit');
     }
   );
 
