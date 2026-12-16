@@ -132,38 +132,79 @@ module.exports = function(grunt) {
     },
 
     /**
-     * Concatenate JavaScript files and appends theme banner
-     * Usemin import .js files
+     * Concatenate CSS and JavaScript files and appends theme banner
+     * Bundles are referenced by the `build:` blocks in src/default.hbs
      */
     concat: {
       options: {
         stripBanners: true,
         nonull: true,
         banner: '<%= tag.banner %>'
+      },
+      css: {
+        src: [
+          '<%= dir.bower %>/font-awesome/css/font-awesome.css',
+          '<%= dir.bower %>/nprogress/nprogress.css',
+          '<%= dir.bower %>/prism/themes/prism.css',
+          '<%= dir.tmp %><%= dir.css %>/style.css'
+        ],
+        dest: '<%= dir.tmp %>/concat<%= dir.css %>/main.min.css'
+      },
+      headJs: {
+        src: [
+          '<%= dir.bower %>/modernizr/modernizr.js'
+        ],
+        dest: '<%= dir.tmp %>/concat<%= dir.js %>/head-scripts.min.js'
+      },
+      footJs: {
+        src: [
+          '<%= dir.bower %>/fastclick/lib/fastclick.js',
+          '<%= dir.bower %>/nprogress/nprogress.js',
+          '<%= dir.bower %>/prism/prism.js',
+          '<%= dir.bower %>/jquery-pjax/jquery.pjax.js',
+          '<%= dir.src %><%= dir.js %>/drawer.js',
+          '<%= dir.src %><%= dir.js %>/imageLoader.js',
+          '<%= dir.src %><%= dir.js %>/scripts.js'
+        ],
+        dest: '<%= dir.tmp %>/concat<%= dir.js %>/foot-scripts.min.js'
       }
     },
 
     /**
      * Uglify (minify) JavaScript files
-     * Compresses and minifies all JavaScript
-     * Usemin import .js files
+     * Compresses and minifies all JavaScript and appends theme banner
      */
     uglify: {
       options: {
         banner: '<%= tag.banner %>'
+      },
+      headJs: {
+        files: [{
+          src: '<%= dir.tmp %>/concat<%= dir.js %>/head-scripts.min.js',
+          dest: '<%= dir.build %><%= dir.js %>/head-scripts.min.js'
+        }]
+      },
+      footJs: {
+        files: [{
+          src: '<%= dir.tmp %>/concat<%= dir.js %>/foot-scripts.min.js',
+          dest: '<%= dir.build %><%= dir.js %>/foot-scripts.min.js'
+        }]
       }
     },
 
     /**
      * Minify CSS files
-     * Compresses and minifies all CSS and appends theme banner
-     * Usemin import .css files
+     * Compresses and minifies the concatenated CSS
      */
     cssmin: {
       build: {
         options: {
           report: 'gzip'
-        }
+        },
+        files: [{
+          src: '<%= dir.tmp %>/concat<%= dir.css %>/main.min.css',
+          dest: '<%= dir.build %><%= dir.css %>/main.min.css'
+        }]
       }
     },
 
@@ -241,25 +282,6 @@ module.exports = function(grunt) {
           ]
         }
       }
-    },
-
-    /**
-     * Replaces references to non-optimized scripts or stylesheets
-     */
-    useminPrepare: {
-      options: {
-        //root: '<%= dir.src %>',
-        dest: '<%= dir.build %>'
-      },
-      html: '<%= dir.src %>/default.hbs'
-    },
-
-    usemin: {
-      options: {
-          basedir: '<%= dir.build %>',
-          dirs: ['<%= dir.build %>/**/*']
-      },
-      html: ['<%= dir.build %>/**/*.hbs']
     },
 
     /**
@@ -383,6 +405,30 @@ module.exports = function(grunt) {
   });
 
   /**
+   * Htmlrefs task
+   * Replaces `build:css` / `build:js` blocks in the templates with a tag
+   * pointing at the revisioned bundle (rev runs before this task)
+   */
+  grunt.registerTask('htmlrefs', 'Point build blocks at revisioned bundles', function() {
+    var path = require('path');
+    var blocks = /<!-- build:(css|js)(?:\([^)]*\))? (\S+) -->[\s\S]*?<!-- endbuild -->/g;
+
+    grunt.file.expand(dirs.build + '/**/*.hbs').forEach(function(file) {
+      var html = grunt.file.read(file).replace(blocks, function(block, type, target) {
+        var bundle = dirs.build + target;
+        var revved = grunt.file.expand(path.dirname(bundle) + '/*.' + path.basename(bundle));
+        var url = revved.length ? revved[0].slice(dirs.build.length) : target;
+
+        return type === 'css' ?
+          '<link rel="stylesheet" href="' + url + '">' :
+          '<script src="' + url + '"></script>';
+      });
+
+      grunt.file.write(file, html);
+    });
+  });
+
+  /**
    * TASKS
    * =============================
    */
@@ -406,13 +452,12 @@ module.exports = function(grunt) {
     'clean:build',
     'copy:prism',
     'sass:build',
-    'useminPrepare',
     'concat',
     'cssmin',
     'uglify',
     'rev',
     'copy:build',
-    'usemin',
+    'htmlrefs',
     'svgmin:build',
     'autoprefixer:build',
     'csso:build'
