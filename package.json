@@ -23,27 +23,27 @@
     "theme",
     "medium"
   ],
-  "dependencies": {},
   "devDependencies": {
-    "matchdep": "~0.3.0",
-    "grunt": "~0.4.1",
-    "grunt-contrib-clean": "~0.5.0",
-    "grunt-contrib-copy": "~0.4.1",
-    "grunt-contrib-concat": "~0.3.0",
-    "grunt-contrib-csslint": "~0.1.2",
-    "grunt-contrib-cssmin": "~0.6.2",
-    "grunt-contrib-imagemin": "~0.3.0",
-    "grunt-contrib-jshint": "~0.7.0",
-    "grunt-contrib-sass": "~0.5.0",
-    "grunt-contrib-uglify": "~0.2.4",
-    "grunt-autoprefixer": "~0.4.0",
-    "grunt-csscss": "~0.6.1",
-    "grunt-rev": "~0.1.0",
-    "grunt-svgmin": "~0.2.0",
-    "grunt-usemin": "~2.0.0",
-    "grunt-push-release": "~0.1.1",
+    "autoprefixer": "^10.4.20",
+    "grunt": "^1.6.3",
+    "grunt-bump": "^0.8.0",
+    "grunt-contrib-clean": "^2.0.1",
+    "grunt-contrib-concat": "^2.1.0",
+    "grunt-contrib-copy": "^1.0.0",
+    "grunt-contrib-csslint": "^2.0.0",
+    "grunt-contrib-cssmin": "^5.0.0",
+    "grunt-contrib-jshint": "^3.2.0",
+    "grunt-contrib-uglify": "^5.2.2",
     "grunt-conventional-changelog": "~1.0.0",
-    "grunt-csso": "~0.5.0"
+    "grunt-csscss": "~0.6.1",
+    "grunt-csso": "^2.2.4",
+    "grunt-rev": "~0.1.0",
+    "grunt-sass": "^4.1.0",
+    "grunt-svgmin": "^7.0.0",
+    "grunt-usemin": "^3.1.1",
+    "postcss": "^8.5.35",
+    "prismjs": "^1.30.0",
+    "sass": "^1.109.0"
   },
   "engines": {
     "node": ">=0.10.0"
@@ -51,5 +51,17 @@
   "scripts": {
     "test": "grunt --verbose",
     "postinstall": "bundle install && bower install"
+  },
+  "overrides": {
+    "jshint": {
+      "lodash": "^4.18.1",
+      "minimatch": "^3.1.5"
+    },
+    "minimatch": "^3.1.5",
+    "micromatch": "^4.0.8",
+    "decode-uri-component": "^0.5.1",
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0",
+    "glob": "^15.0.5"
   }
 }
