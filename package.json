@@ -40,7 +40,6 @@
     "grunt-rev": "~0.1.0",
     "grunt-sass": "^4.1.0",
     "grunt-svgmin": "^7.0.0",
-    "grunt-usemin": "^3.1.1",
     "postcss": "^8.5.35",
     "prismjs": "^1.30.0",
     "sass": "^1.109.0"
